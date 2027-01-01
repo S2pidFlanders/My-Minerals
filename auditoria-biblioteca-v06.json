@@ -1,0 +1,126 @@
+{
+  "sourceRows": 5534,
+  "total": 5539,
+  "matched": 22,
+  "gemAdded": 24,
+  "gemFiles": 24,
+  "formulaWarnings": 10,
+  "aliases": 5680,
+  "counts": {
+    "formula_quimica": 5526,
+    "classe": 371,
+    "sistema_cristalino": 49,
+    "dureza_mohs": 49,
+    "densidade_tipica_g_cm3": 50,
+    "clivagem": 50,
+    "fratura": 49,
+    "brilho": 50,
+    "traco": 24,
+    "tenacidade": 25,
+    "transparencia": 25,
+    "habito_cristalino": 25
+  },
+  "sourceShas": {
+    "sci": "c3bf68a24eb7d6ccb138da59040e4d1aec003514",
+    "td": "52afdee7b2fa9fd6fedf7cae7a949739a9f6516c"
+  },
+  "gemSources": [
+    {
+      "name": "actinolite",
+      "sha": "0ac4b03e0fad16af84d32f79d5f9e6b33fd7683f"
+    },
+    {
+      "name": "almandine",
+      "sha": "a9bdc40c1fa34d4ec4b1e98e9ae2d955f24e7376"
+    },
+    {
+      "name": "andalusite",
+      "sha": "6079bf6fbe76db0d4c87fb0a38bd9d6bd2d2e8fc"
+    },
+    {
+      "name": "andradite",
+      "sha": "0039c93d1b81e72b32eb95ee052459fe066b0cea"
+    },
+    {
+      "name": "augite",
+      "sha": "379b657e455bf3d7dea56cf0fb06f7d7b9aa6470"
+    },
+    {
+      "name": "cassiterite",
+      "sha": "547b50e006bbb878cbf19d356ffb912a53f9411d"
+    },
+    {
+      "name": "celestine",
+      "sha": "ee44ac2e8081fa9b63b71a8a232890be857bb82d"
+    },
+    {
+      "name": "chrysoberyl",
+      "sha": "f161941acfc678b4defa23b1f073b43361cde167"
+    },
+    {
+      "name": "chrysocolla",
+      "sha": "f3fad0bfb7379785997f3c032beaaed8d49e060c"
+    },
+    {
+      "name": "corundum",
+      "sha": "347e1118436ffbac994cdedb2a96ec3134114707"
+    },
+    {
+      "name": "diamond",
+      "sha": "3656f72b7ea29841687e15acad02ccb430cedf8b"
+    },
+    {
+      "name": "diopside",
+      "sha": "4802a927a65ff5d0fe42e4758006cd49ecddc7d3"
+    },
+    {
+      "name": "grossular",
+      "sha": "99e03fdccceb0cfcfa17061d1897aae5753a349e"
+    },
+    {
+      "name": "halite",
+      "sha": "42042ce2b266b8c250b1bd74a7e3c5833650b0eb"
+    },
+    {
+      "name": "jadeite",
+      "sha": "c41ced0dcc7d70fe428638e87406f7057833b145"
+    },
+    {
+      "name": "kyanite",
+      "sha": "b6706020aa110b5cf0dae8c4dac103218df4fc4f"
+    },
+    {
+      "name": "opal",
+      "sha": "8f65d50012af7b8bf9955f44af94e7636dc7bb78"
+    },
+    {
+      "name": "orthoclase",
+      "sha": "877abfa9458c909e260eb7c5f5c59d5d4f2e821d"
+    },
+    {
+      "name": "rhodochrosite",
+      "sha": "399d06b594b09eb86d2da79312366e743e69139d"
+    },
+    {
+      "name": "rutile",
+      "sha": "2ba40c166b15918a86d469ead808572164c4cef7"
+    },
+    {
+      "name": "scheelite",
+      "sha": "658c28b6cf5a8a43d812679c91b2a0d568b54ebe"
+    },
+    {
+      "name": "topaz",
+      "sha": "acc70dee77f975179d174b343f4556ad082e8b4f"
+    },
+    {
+      "name": "turquoise",
+      "sha": "ef142c4832ce943feae4a525285e8ee4bb8f0e64"
+    },
+    {
+      "name": "zircon",
+      "sha": "7eca18e014c5f9851e66396fae064156ac5b763d"
+    }
+  ],
+  "libraryBlob": "1e8a36b9dee5ddc4ff8a30b59f5350311f66ef34"
+}
