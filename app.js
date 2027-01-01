@@ -9,15 +9,75 @@ function parseCSV(input){let a=[],row=[],v='',q=false;input=input.replace(/^\uFE
 function csv(rows){const esc=v=>/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;return '\uFEFF'+fields.join(',')+'\r\n'+rows.map(r=>fields.map(k=>esc(String(r[k]??''))).join(',')).join('\r\n')+'\r\n';}
 function same(a,b){return JSON.stringify(a.map(clean).sort((a,b)=>a.id.localeCompare(b.id)))===JSON.stringify(b.map(clean).sort((a,b)=>a.id.localeCompare(b.id)));}
 let initial={};try{initial=JSON.parse($('seed').textContent)}catch{}let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch{};let state={rows:[],photos:{},crops:{},drafts:{},folderId:'',csvId:'',clientId:'',dirty:false,baseline:null,autoSync:true,...initial,...stored};state.rows=state.rows.map(clean);if(state.baseline)state.baseline=state.baseline.map(clean);if(!state.baseline&&initial.rows)state.baseline=initial.rows.map(clean);
-let tab='all',editing=null,token='',busy=false,storageOK=true;const labels={all:'Coleção',pending:'Por identificar',review:'A rever',confirmed:'Validados',complete:'A completar'};
+let tab='all',editing=null,token='',busy=false,storageOK=true;const labels={all:'Coleção',pending:'Por identificar',review:'A rever',confirmed:'Validados',complete:'A completar',library:'Biblioteca',origins:'Proveniências',statistics:'Estatísticas'};
 function status(r){let s=norm(r.estado_identificacao);if(s.includes('a completar')&&(s.startsWith('validado por')||s.startsWith('confirmado')))return 'complete';if(s.startsWith('validado por')||s.startsWith('confirmado'))return 'confirmed';if(!s||s.includes('hipotese visual')||s.includes('por identificar'))return 'pending';return 'review';}
 function msg(t){$('notice').textContent=t;}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch{storageOK=false;msg('Não foi possível guardar neste navegador. Exporta os dados privados antes de fechar.');}footer();}
 function footer(){$('syncstate').textContent=(token?'Drive ligado':'Modo local')+(state.dirty?' · alterações por enviar':'')+(!storageOK?' · sem persistência':'');}
 function el(tag,cls,txt){let e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
 function photo(r){let p=state.photos[r.id];return typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p)?p:'';}
-function setTab(t){tab=t;render();}
-function render(){const country=$('country').value;let countries=[...new Set(state.rows.map(r=>r.pais).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));$('country').replaceChildren(new Option('Todas as origens',''),...countries.map(c=>new Option(c,c)));if(countries.includes(country))$('country').value=country;for(let t of ['all','pending','review','confirmed'])$(t==='all'?'total':t).textContent=t==='all'?state.rows.length:state.rows.filter(r=>status(r)===t||(t==='confirmed'&&status(r)==='complete')).length;document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('sectionTitle').textContent=labels[tab];let q=norm($('search').value),c=$('country').value;let rows=state.rows.filter(r=>(tab==='all'||status(r)===tab||(tab==='confirmed'&&status(r)==='complete'))&&(!c||r.pais===c)&&(!q||norm([r.id,r.nome,r.especie,r.variedade,r.pais,r.regiao,r.localidade,r.classe].join(' ')).includes(q)));$('count').textContent=rows.length+' '+(rows.length===1?'registo':'registos');$('empty').hidden=!!rows.length;let out=document.createDocumentFragment();for(let r of rows){let b=el('button','spec');b.type='button';b.addEventListener('click',()=>openRecord(r.id));let p=el('div','photo');if(photo(r)){let img=el('img');img.src=photo(r);img.alt=r.nome;img.loading='lazy';p.append(img)}else p.append(el('span','placeholder','Sem fotografia'));let t=el('div','specbody');t.append(el('span','code',r.id),el('strong','',r.nome),el('span','sub',[r.pais,r.classe].filter(Boolean).join(' · ')||'Origem não indicada'),el('span','pill '+status(r),labels[status(r)]));b.append(p,t);out.append(b)}$('cards').replaceChildren(out);footer();}
+function speciesName(r){
+  if(status(r)==='pending')return '';
+  let ref=findRef(r.especie)||findRef(r.nome);
+  if(ref&&ref.nome==='Obsidiana')return '';
+  let raw=(ref?ref.nome:r.especie).trim();
+  if(!raw||/^(wolframite|granada|feldspato|vidro|obsidiana|desconhecido)$/i.test(raw))return '';
+  return raw;
+}
+function groups(rows,key){let m=new Map();for(let r of rows){let name=String(key(r)||'').trim();if(!name)continue;let k=norm(name);if(!m.has(k))m.set(k,{name,count:0,rows:[]});let g=m.get(k);g.count++;g.rows.push(r);}return [...m.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'pt'));}
+function summary(rows){return {species:groups(rows,speciesName),countries:groups(rows,r=>r.pais),classes:groups(rows,r=>r.classe||(findRef(r.especie)||findRef(r.nome))?.classe||'Sem classificação'),pending:['pending','review','complete'].map(t=>({t,count:rows.filter(r=>status(r)===t).length})).filter(x=>x.count)};}
+let selectedSpecies='';
+function setTab(t){tab=t;selectedSpecies='';$('search').value='';$('country').value='';render();}
+function openGroup(country){setTab('all');$('country').value=country;render();}
+function showLibrary(ref){
+  $('libraryName').textContent=ref.nome;
+  let p=$('libraryProperties');p.replaceChildren(el('p','hint','Propriedades típicas de referência; não são medições dos exemplares.'));
+  readGrid(p,refKeys.map(k=>[extra[k],ref[k]]));
+  let links=String(ref.fontes||'').split(';').map(x=>x.trim()).filter(x=>/^https:\/\//.test(x));
+  if(links.length){let line=el('p','hint','Referências: ');for(let [i,url] of links.entries()){if(i)line.append(' · ');let a=el('a','','Fonte '+(i+1));a.href=url;a.target='_blank';a.rel='noopener noreferrer';line.append(a);}p.append(line);}
+  let n=state.rows.filter(r=>norm(speciesName(r))===norm(ref.nome)).length;
+  $('showSpecies').hidden=!n;$('showSpecies').textContent='Ver '+n+' '+(n===1?'exemplar':'exemplares')+' da coleção';
+  $('showSpecies').onclick=()=>{$('libraryDetail').close();setTab('all');selectedSpecies=ref.nome;render();};
+  $('libraryDetail').showModal();$('libraryDetail').scrollTop=0;
+}
+function groupPanel(title,items,total,onClick){
+  let panel=el('section','overview-panel');panel.append(el('h3','',title));
+  if(!items.length){panel.append(el('p','hint','Ainda sem dados.'));return panel;}
+  for(let g of items){let row=el(onClick?'button':'div','bar-row');if(onClick){row.type='button';row.onclick=()=>onClick(g.name);}
+    let top=el('div','bar-label');top.append(el('span','',g.name),el('strong','',String(g.count)));let track=el('div','bar-track'),bar=el('div','bar-fill');bar.style.width=(total?100*g.count/total:0)+'%';track.append(bar);row.append(top,track);panel.append(row);}
+  return panel;
+}
+function render(){
+  const country=$('country').value,info=summary(state.rows),countries=[...new Set(state.rows.map(r=>r.pais).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+  $('country').replaceChildren(new Option('Todas as origens',''),...countries.map(c=>new Option(c,c)));if(countries.includes(country))$('country').value=country;
+  $('total').textContent=state.rows.length;$('speciesTotal').textContent=info.species.length;$('countriesTotal').textContent=info.countries.length;
+  $('pendingBox').hidden=!info.pending.length;
+  let pa=$('pendingActions');pa.replaceChildren();for(let p of info.pending){let b=el('button','secondary',labels[p.t]+' · '+p.count);b.type='button';b.onclick=()=>setTab(p.t);b.classList.toggle('selected',tab===p.t);pa.append(b);}
+  if(['pending','review','complete'].includes(tab)&&!info.pending.some(x=>x.t===tab))tab='all';
+  document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab||b.dataset.tab==='all'&&['pending','review','complete','confirmed'].includes(tab)));
+  let special=['library','origins','statistics'].includes(tab),q=norm($('search').value).trim();
+  $('country').hidden=special;document.querySelector('.filters').hidden=tab==='origins'||tab==='statistics';
+  $('search').placeholder=tab==='library'?'Pesquisar espécie ou variedade…':'Pesquisar nome, código, país…';
+  $('cards').hidden=special;$('overview').hidden=!special;$('overview').replaceChildren();$('cards').replaceChildren();$('empty').hidden=true;
+  $('sectionTitle').textContent=selectedSpecies&&tab==='all'?'Coleção · '+selectedSpecies:(labels[tab]||'Coleção');
+  if(tab==='library'){
+    let refs=MINERAL_LIBRARY.filter(m=>!q||norm([m.nome,...m.aliases,m.classe].join(' ')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+    $('count').textContent=refs.length+' referências';let list=el('div','library-list');
+    for(let ref of refs){let b=el('button','library-item');b.type='button';let t=el('div');t.append(el('strong','',ref.nome),el('span','sub',[ref.formula_quimica,ref.classe].filter(Boolean).join(' · ')));let n=info.species.find(x=>norm(x.name)===norm(ref.nome))?.count||0;b.append(t,el('span','lib-count',n?n+' na coleção':'›'));b.onclick=()=>showLibrary(ref);list.append(b);}
+    $('overview').append(el('p','hint','Referências mineralógicas disponíveis offline, incluindo vidro vulcânico natural.'),list);if(!refs.length)$('overview').append(el('p','hint','Nenhuma referência encontrada.'));
+  }else if(tab==='origins'){
+    $('count').textContent=info.countries.length+' países';let known=info.countries.reduce((a,g)=>a+g.count,0);
+    $('overview').append(groupPanel('Exemplares por país',info.countries,state.rows.length,openGroup),el('p','hint',(state.rows.length-known)+' registos sem país indicado. Seleciona um país para consultar os exemplares.'));
+  }else if(tab==='statistics'){
+    $('count').textContent=state.rows.length+' registos';let known=info.species.reduce((a,g)=>a+g.count,0);
+    $('overview').append(groupPanel('Classes mineralógicas',info.classes,state.rows.length),groupPanel('Espécies na coleção',info.species,state.rows.length,name=>{setTab('all');selectedSpecies=name;render();}),el('p','hint',(state.rows.length-known)+' registos sem espécie determinada ou correspondentes a materiais não minerais. Contagens por registo, não por peça física.'));
+  }else{
+    let c=$('country').value;
+    let rows=state.rows.filter(r=>(tab==='all'||status(r)===tab||(tab==='confirmed'&&status(r)==='complete'))&&(!selectedSpecies||norm(speciesName(r))===norm(selectedSpecies))&&(!c||r.pais===c)&&(!q||norm([r.id,r.nome,r.especie,r.variedade,r.pais,r.regiao,r.localidade,r.classe].join(' ')).includes(q)));
+    $('count').textContent=rows.length+' '+(rows.length===1?'registo':'registos');$('empty').hidden=!!rows.length;
+    let out=document.createDocumentFragment();for(let r of rows){let b=el('button','spec');b.type='button';b.addEventListener('click',()=>openRecord(r.id));let p=el('div','photo');if(photo(r)){let img=el('img');img.src=photo(r);img.alt=r.nome;img.loading='lazy';p.append(img)}else p.append(el('span','placeholder','Sem fotografia'));let t=el('div','specbody');t.append(el('span','code',r.id),el('strong','',r.nome),el('span','sub',[r.pais,r.classe].filter(Boolean).join(' · ')||'Origem não indicada'));if(status(r)!=='confirmed')t.append(el('span','pill '+status(r),labels[status(r)]));b.append(p,t);out.append(b);}$('cards').replaceChildren(out);
+  }footer();
+}
 const form=$('editForm');for(let [f,label] of Object.entries(extra)){let l=el('label','',label),i=document.createElement('input');i.name=f;l.append(i);$('moreFields').append(l)}
 
 const refKeys=['classe','formula_quimica','sistema_cristalino','dureza_mohs','brilho','densidade_tipica_g_cm3','clivagem','fratura','traco','tenacidade','transparencia','habito_cristalino'];
@@ -103,4 +163,4 @@ async function syncChanges(){
 }
 $('push').onclick=()=>doDrive(syncChanges);$('syncQuick').onclick=()=>{if(token)doDrive(syncChanges);else{loadSettings();$('config').showModal();}};
 $('autoSync').onchange=()=>{state.autoSync=$('autoSync').checked;saveLocal();};
-$('settings').onclick=()=>{loadSettings();$('config').showModal()};$('closeSettings').onclick=()=>{if(!busy)captureSettings();$('config').close()};$('add').onclick=()=>openRecord(null);$('exportCsv').onclick=$('exportQuick').onclick=exportCSV;$('exportData').onclick=exportData;$('search').oninput=render;$('country').onchange=render;document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));if(state.rows.some(r=>status(r)==='pending'))tab='pending';render();loadSettings();if('serviceWorker'in navigator&&location.protocol!=='file:'&&!initial.rows)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+$('settings').onclick=()=>{loadSettings();$('config').showModal()};$('closeSettings').onclick=()=>{if(!busy)captureSettings();$('config').close()};$('add').onclick=()=>openRecord(null);$('exportCsv').onclick=$('exportQuick').onclick=exportCSV;$('exportData').onclick=exportData;$('search').oninput=render;$('country').onchange=render;document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));$('closeLibrary').onclick=()=>$('libraryDetail').close();$('closeSecret').onclick=()=>$('secretDialog').close();let secretTaps=0,lastSecretTap=0;function secretTap(){let now=Date.now();if(now-lastSecretTap>1200)secretTaps=0;lastSecretTap=now;if(++secretTaps===7){secretTaps=0;$('secretDialog').showModal();}}$('secretTitle').onclick=secretTap;$('secretTitle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();secretTap();}};render();loadSettings();if('serviceWorker'in navigator&&location.protocol!=='file:'&&!initial.rows)navigator.serviceWorker.register('./sw.js').catch(()=>{});
