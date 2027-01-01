@@ -53,3 +53,6 @@ Referências oficiais:
 - https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid
 - https://developers.google.com/identity/oauth2/web/guides/use-token-model
 - https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+
+## V0.3 — Biblioteca de referência
+Inclui 23 fichas de referência (22 espécies e obsidiana), com aliases. Propriedades típicas, não ensaios do exemplar. Seleciona o nome ou espécie e confirma o preenchimento. CSV passa de 32 a 38 campos; a V0.3 importa o formato anterior. Antes de sincronizar, exporta uma cópia e atualiza todos os clientes; a V0.2 não suporta o CSV expandido. A autorização OAuth continua por validar com a conta real. O código público não contém dados pessoais.
